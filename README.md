@@ -4,6 +4,7 @@ Interactive web experiments and games hosted on GitHub Pages.
 
 - **Hub:** https://shembree89.github.io/shared/
 - **Scatterhoard (3D Squirrel Survival Roguelike):** https://shembree89.github.io/shared/squirrel/
+- **Collaborators & AI Agents:** Start by reading [`HANDOFF.md`](./HANDOFF.md) for full architecture, rules, testing steps, and the active roadmap.
 
 ## Scatterhoard
 
