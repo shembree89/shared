@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Scatterhoard — 3D Autumn Squirrel Survival Roguelike</title>
+  <meta name="description" content="Play as a red squirrel in a 3D autumn woodland. Climb oaks for black walnuts, scatter-hoard across multiple hidden stashes, tussle rivals, evade hawks and foxes, and adapt to survive endless winter." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Scatterhoard 3D Woodland Game"></canvas>
+  <div id="hurt-vignette" aria-hidden="true"></div>
+
+  <!-- Title Screen Overlay -->
+  <section id="title-overlay" class="overlay">
+    <div class="title-card">
+      <p class="title-eyebrow">Endless Autumn Survival Roguelike</p>
+      <h1>Scatterhoard</h1>
+      <p class="title-lead">
+        Climb oaks &amp; black walnuts, pack your cheeks, bury nuts across multiple secret stashes,
+        tussle greedy rivals, and outwit hawks &amp; foxes before frost locks the woods.
+      </p>
+
+      <div class="how-grid">
+        <div class="how-item">
+          <strong>Climb &amp; Forage</strong>
+          <span>Run into any trunk to scamper up into the boughs. Leap tree-to-tree for prized Black Walnuts (+3).</span>
+        </div>
+        <div class="how-item">
+          <strong>Scatter-Hoard</strong>
+          <span>Dig multiple stashes in soft soil. Spreading your nuts—and patting decoys—protects against rival raids.</span>
+        </div>
+        <div class="how-item">
+          <strong>Outwit Predators</strong>
+          <span>Duck under leafy canopy or hollow logs from Hawks. Scramble up bark to lose prowling Red Foxes.</span>
+        </div>
+      </div>
+
+      <p class="controls-note">
+        <strong>Mobile:</strong> Left stick to run &amp; climb · Drag screen to look · Right buttons to Leap, Stash/Dig &amp; Tussle<br />
+        <strong>Desktop:</strong> WASD/Arrows · Space Leap/Glide · E Stash/Dig/Raid · Shift Dash/Tussle · R Snack · Drag or Q/C Camera
+      </p>
+
+      <div class="title-actions">
+        <button id="btn-start" class="btn-primary" type="button">Enter the Woods</button>
+        <a class="btn-link" href="../">Back to Shared Hub</a>
+      </div>
+      <p id="title-best" class="title-best"></p>
+    </div>
+  </section>
+
+  <!-- Active HUD -->
+  <div id="hud" class="hud is-hidden">
+    <!-- World-projected compass markers -->
+    <div id="compass-layer" class="compass-layer" aria-hidden="true"></div>
+
+    <!-- Top bar -->
+    <header class="hud-top">
+      <div class="hud-panel hud-status">
+        <div class="day-row">
+          <span id="day-label" class="day-badge">Day 1</span>
+          <span id="season-title" class="season-title">Early October</span>
+        </div>
+        <div class="sun-track" title="Daylight remaining before freezing night">
+          <div id="sun-progress" class="sun-fill"></div>
+        </div>
+        <div class="vitals-row">
+          <div id="hearts-wrap" class="hearts-wrap" aria-label="Resilience"></div>
+          <div class="mini-bars">
+            <div class="mini-bar" title="Warmth">
+              <span>Warmth</span>
+              <div class="bar-track"><div id="warmth-fill" class="bar-fill bar-fill--warmth"></div></div>
+            </div>
+            <div class="mini-bar" title="Energy">
+              <span>Energy</span>
+              <div class="bar-track"><div id="stamina-fill" class="bar-fill bar-fill--stamina"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-panel hud-hoard">
+        <div class="hoard-metric">
+          <span class="metric-label">Winter Hoard</span>
+          <div class="hoard-ratio">
+            <strong id="hoard-value">0</strong>
+            <span class="ratio-sep">/</span>
+            <span id="quota-value">7</span>
+          </div>
+        </div>
+        <div class="hoard-divider"></div>
+        <div class="hoard-metric">
+          <span class="metric-label">Stashes</span>
+          <strong id="stash-count">1/3</strong>
+        </div>
+      </div>
+
+      <div class="hud-tools">
+        <button id="btn-traits" class="icon-btn" type="button" title="View Adaptations">
+          <span>Traits</span>
+          <em id="traits-count">0</em>
+        </button>
+        <button id="btn-touch-toggle" class="icon-btn" type="button" title="Toggle On-Screen Touch Controls" aria-label="Toggle touch controls">Touch</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio" aria-label="Mute audio">Sound</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause" aria-label="Pause game">Pause</button>
+      </div>
+    </header>
+
+    <!-- Center-top alerts & cover indicator -->
+    <div class="hud-center-alerts">
+      <div id="cover-badge" class="cover-badge is-hidden">Canopy Cover</div>
+      <div id="alert-banner" class="alert-banner is-hidden" role="status"></div>
+    </div>
+
+    <!-- Toast notifications -->
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+    <!-- Digging progress bar -->
+    <div id="dig-bar-wrap" class="dig-bar-wrap is-hidden">
+      <span id="dig-bar-label">Digging...</span>
+      <div class="dig-track"><div id="dig-bar-fill" class="dig-fill"></div></div>
+    </div>
+
+    <!-- Bottom Cheek Pouch Strip + Desktop Hint -->
+    <div class="hud-bottom-center">
+      <div id="context-hint" class="context-hint is-hidden"></div>
+      <div class="pouch-panel">
+        <span id="pouch-caption" class="pouch-caption">Cheeks 0/4</span>
+        <div id="pouch-slots" class="pouch-slots"></div>
+      </div>
+    </div>
+
+    <!-- Mobile Touchscreen Controls Layer -->
+    <div id="touch-layer" class="touch-layer">
+      <div id="joy-base" class="joy-base" aria-label="Move and Climb Joystick">
+        <div class="joy-ring"></div>
+        <div id="joy-knob" class="joy-knob"></div>
+      </div>
+
+      <div class="touch-actions">
+        <button id="btn-snack" class="touch-btn touch-btn--small is-disabled" type="button">
+          <span class="btn-label">SNACK</span>
+        </button>
+        <button id="btn-dash" class="touch-btn touch-btn--med" type="button">
+          <span class="btn-label">DASH</span>
+          <span id="btn-dash-cd" class="btn-cd"></span>
+        </button>
+        <button id="btn-action" class="touch-btn touch-btn--med touch-btn--amber is-disabled" type="button">
+          <span id="btn-action-text" class="btn-label">STASH</span>
+        </button>
+        <button id="btn-jump" class="touch-btn touch-btn--large" type="button">
+          <span class="btn-label">LEAP</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roguelike Natural Adaptation Draft Modal -->
+  <section id="draft-modal" class="overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="draft-title">
+    <div class="modal-card modal-card--wide">
+      <p class="modal-eyebrow">Natural Adaptation</p>
+      <h2 id="draft-title">Choose an Instinct</h2>
+      <p id="draft-subtitle" class="modal-sub"></p>
+      <div id="draft-cards" class="draft-grid"></div>
+    </div>
+  </section>
+
+  <!-- Dusk Winter Tally Modal -->
+  <section id="dusk-modal" class="overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="dusk-title">
+    <div class="modal-card">
+      <p class="modal-eyebrow">Nightfall Tally</p>
+      <h2 id="dusk-title">Survived Day 1</h2>
+      <div id="dusk-summary"></div>
+      <button id="btn-next-dawn" class="btn-primary" type="button">Choose Adaptation</button>
+    </div>
+  </section>
+
+  <!-- Pause / Adaptations Modal -->
+  <section id="pause-modal" class="overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="modal-card">
+      <p class="modal-eyebrow">Woodland Paused</p>
+      <h2 id="pause-title">Your Active Adaptations</h2>
+      <div id="pause-traits-list" class="traits-wrap"></div>
+      <div class="modal-actions">
+        <button id="btn-resume" class="btn-primary" type="button">Resume</button>
+        <button id="btn-restart-pause" class="btn-secondary" type="button">New Run</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Over Winter Report Modal -->
+  <section id="gameover-modal" class="overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="modal-card">
+      <p class="modal-eyebrow">Winter Claims the Woods</p>
+      <h2 id="gameover-title">Run Ended</h2>
+      <p id="gameover-cause" class="modal-sub"></p>
+      <p id="best-run-banner" class="best-banner"></p>
+      <div id="gameover-stats" class="stats-grid"></div>
+      <h3 class="traits-heading">Adaptations Built</h3>
+      <div id="gameover-traits" class="traits-wrap"></div>
+      <div class="modal-actions">
+        <button id="btn-play-again" class="btn-primary" type="button">Forage Again</button>
+        <a class="btn-link" href="../">Shared Hub</a>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
